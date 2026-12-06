@@ -1,0 +1,6 @@
+measurements.db
+__pycache__/main.cpython-313.pyc
+__pycache__/measurement_history.cpython-313.pyc
+__pycache__/test_main.cpython-313-pytest-9.2.0.pyc
+__pycache__/test_measurement_history.cpython-313-pytest-9.2.0.pyc
+__pycache__/measurement_api.cpython-313.pyc
