@@ -29,3 +29,53 @@ def test_max_endpoint_returns_highest_temperature_for_requested_device(
 
     assert response.status_code == 200
     assert response.json() == {"device_id": "101", "max_temperature": 80.0}
+
+
+def test_create_measurement_saves_valid_measurement(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    payload = {
+    "device_id": "101",
+    "measured_at": "2026-12-10 09:00:00",
+    "temperature": 76.5,
+    }
+
+    with TestClient(app) as client:
+        created = client.post("/measurements", json=payload)
+        assert created.status_code == 201
+        assert created.json() == payload
+
+        latest = client.get("/devices/101/latest")
+        assert latest.status_code == 200
+        assert latest.json() == payload
+
+def test_create_measurement_rejects_invalid_temperature_without_saving(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    payload = {
+    "device_id": "101",
+    "measured_at": "2026-12-10 09:00:00",
+    "temperature": "N/A",
+    }
+
+    measurements = [
+        ("101", "2026-12-05 10:00:00", 80.0),
+    ]
+
+    connection = sqlite3.connect("measurements.db")
+    try:
+        insert_measurements(connection, measurements)
+        connection.commit()
+
+        count_query = "SELECT COUNT(*) FROM measurements"
+        count_before = connection.execute(count_query).fetchone()[0]
+
+        with TestClient(app) as client:
+            created = client.post("/measurements", json=payload)
+            assert created.status_code == 422
+
+        count_after = connection.execute(count_query).fetchone()[0]
+        assert count_after == count_before
+
+    finally:
+        connection.close()
