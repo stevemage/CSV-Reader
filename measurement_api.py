@@ -3,6 +3,8 @@ import sqlite3
 from fastapi import FastAPI, HTTPException
 from measurement_history import find_latest_measurement
 from measurement_history import find_max_temperature
+from measurement_history import insert_measurements
+from pydantic import BaseModel
 
 app = FastAPI()
 
@@ -40,3 +42,27 @@ def get_max_temp_measurement(device_id: str):
         "device_id": device_id,
         "max_temperature": max_temp,
     }
+
+
+class MeasurementCreate(BaseModel):
+    device_id: str
+    measured_at: str
+    temperature: float
+
+@app.post("/measurements", status_code=201)
+def create_measurement(measurement: MeasurementCreate):
+    row = (
+    measurement.device_id,
+    measurement.measured_at,
+    measurement.temperature,
+    )
+    measurements = [row]
+    
+    connection = sqlite3.connect("measurements.db")
+    try:
+        insert_measurements(connection,[row])
+        connection.commit()
+    finally:
+        connection.close()
+
+    return measurement
