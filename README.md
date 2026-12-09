@@ -24,7 +24,7 @@ device_id,temperature,limit
 104,N/A,70
 ```
 
-Run the project's CSV analysis script from the same directory. With these inputs it reports one reading above its limit, for device `101`. A reading exactly at its limit is excluded. Rows with a nonnumeric temperature or limit are skipped with a warning. The count represents readings, so a device ID can appear more than once.
+Run the project's CSV analysis script `main.py` from the same directory. With these inputs it reports one reading above its limit, for device `101`. A reading exactly at its limit is excluded. Rows with a nonnumeric temperature or limit are skipped with a warning. The count represents readings, so a device ID can appear more than once.
 
 ## Import and query measurement history
 
