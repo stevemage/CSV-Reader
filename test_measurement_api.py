@@ -1,9 +1,10 @@
 import sqlite3
-
+import pytest
 from fastapi.testclient import TestClient
 
 from measurement_api import app
 from measurement_history import insert_measurements
+from measurement_api import create_measurement
 
 
 def test_max_endpoint_returns_highest_temperature_for_requested_device(
@@ -65,6 +66,49 @@ def test_create_measurement_rejects_invalid_temperature_without_saving(tmp_path,
     connection = sqlite3.connect("measurements.db")
     try:
         insert_measurements(connection, measurements)
+        connection.commit()
+
+        count_query = "SELECT COUNT(*) FROM measurements"
+        count_before = connection.execute(count_query).fetchone()[0]
+
+        with TestClient(app) as client:
+            created = client.post("/measurements", json=payload)
+            assert created.status_code == 422
+
+        count_after = connection.execute(count_query).fetchone()[0]
+        assert count_after == count_before
+
+    finally:
+        connection.close()
+
+
+@pytest.mark.parametrize(
+    "invalid_measured_at",
+    [
+        "včera",
+        "2026-02-30 09:00:00",
+        "2026-2-03 09:00:00",
+    ],
+    ids=["free-text", "nonexistent-date", "single-digit-month"],
+)
+def test_create_measurement_rejects_invalid_measured_at_without_saving(
+    tmp_path, monkeypatch, invalid_measured_at
+):
+    monkeypatch.chdir(tmp_path)
+
+    payload = {
+        "device_id": "101",
+        "measured_at": invalid_measured_at,
+        "temperature": 76.5,
+    }
+    
+    measurements = [
+    ("101", "2026-12-05 10:00:00", 80.0),
+    ]
+
+    connection = sqlite3.connect("measurements.db")
+    try:
+        insert_measurements(connection, measurements) 
         connection.commit()
 
         count_query = "SELECT COUNT(*) FROM measurements"

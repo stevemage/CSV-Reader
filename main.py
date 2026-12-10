@@ -1,4 +1,5 @@
 import csv
+from datetime import datetime
 
 def find_over_limit_devices(rows):
     over_limit_devices = []
@@ -22,3 +23,5 @@ if __name__ == "__main__":
     over_lim_devices =  find_over_limit_devices(rows)
     print(f"IDs of devices exceeding temperature limit: {over_lim_devices}")
     print(f"Number of measurements exceeding temperature limit: {len(over_lim_devices)}")
+
+    # print(datetime.strptime("2026-2-03 09:00:00", "%Y-%m-%d %H:%M:%S"))

@@ -4,7 +4,8 @@ from fastapi import FastAPI, HTTPException
 from measurement_history import find_latest_measurement
 from measurement_history import find_max_temperature
 from measurement_history import insert_measurements
-from pydantic import BaseModel
+from datetime import datetime
+from pydantic import BaseModel, field_validator
 
 app = FastAPI()
 
@@ -49,6 +50,17 @@ class MeasurementCreate(BaseModel):
     measured_at: str
     temperature: float
 
+    @field_validator("measured_at")
+    @classmethod
+    def validate_measured_at(cls, value: str) -> str:
+        parsed = datetime.strptime(value, "%Y-%m-%d %H:%M:%S")
+
+        if parsed.isoformat(sep=" ", timespec="seconds") != value:
+            raise ValueError("Use the format YYYY-MM-DD HH:MM:SS.")
+
+        return value
+
+
 @app.post("/measurements", status_code=201)
 def create_measurement(measurement: MeasurementCreate):
     row = (
@@ -66,3 +78,4 @@ def create_measurement(measurement: MeasurementCreate):
         connection.close()
 
     return measurement
+
