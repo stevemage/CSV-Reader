@@ -50,4 +50,27 @@ def test_find_measurements_returns_two_latest_rows_for_requested_device():
 
     finally:
         connection.close()
-        
+
+
+def test_insert_measurements_skips_duplicates_on_repeated_insert():
+    measurements = [
+    ("101", "2026-12-05 09:00:00", 68.5),
+    ("101", "2026-12-05 09:10:00", 72.0),
+    ("101", "2026-12-05 09:20:00", 65.0),
+    ]
+
+    connection = sqlite3.connect(":memory:")
+
+    try:
+        insert_measurements(connection, measurements)
+        insert_measurements(connection, measurements)
+        connection.commit()
+        count_query = "SELECT COUNT(*) FROM measurements"
+        count = connection.execute(count_query).fetchone()[0]
+    finally:
+        connection.close()
+
+    assert count == 3
+
+
+

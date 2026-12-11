@@ -47,7 +47,7 @@ python measurement_history.py max 101
 
 On a fresh database, `latest 101` returns `('101', '2026-12-05 10:10:00', 72.0)` and `max 101` returns `80.0`. Both commands print `None` if the device has no readings.
 
-The import creates `measurements.db` in the working directory. Repeated imports append rows, including duplicates. The query commands read the existing database.
+The import creates `measurements.db` in the working directory. Repeated imports skip rows with the same `device_id`, `measured_at`, and `temperature`. The query commands read the existing database.
 
 ## Run the API
 

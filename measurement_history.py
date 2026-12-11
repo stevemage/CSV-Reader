@@ -47,12 +47,13 @@ def insert_measurements(connection, measurements):
         CREATE TABLE IF NOT EXISTS measurements (
             device_id TEXT NOT NULL,
             measured_at TEXT NOT NULL,
-            temperature REAL NOT NULL
+            temperature REAL NOT NULL,
+            UNIQUE(device_id, measured_at, temperature)
         )
     """)
 
     connection.executemany(
-        "INSERT INTO measurements (device_id, measured_at, temperature) VALUES (?, ?, ?)",
+        "INSERT INTO measurements (device_id, measured_at, temperature) VALUES (?, ?, ?) ON CONFLICT (device_id, measured_at, temperature) DO NOTHING",
         measurements,
     )
 
