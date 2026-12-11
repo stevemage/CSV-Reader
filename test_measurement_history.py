@@ -1,5 +1,7 @@
 import sqlite3
 from measurement_history import find_latest_measurement
+from measurement_history import find_measurements
+from measurement_history import insert_measurements
 
 def test_find_latest_measurement_returns_latest_row_for_requested_device():
     measurements = [
@@ -29,3 +31,23 @@ def test_find_latest_measurement_returns_latest_row_for_requested_device():
 
     finally:
         connection.close()
+
+
+def test_find_measurements_returns_two_latest_rows_for_requested_device():
+    measurements = [
+    ("101", "2026-12-05 09:00:00", 68.5),
+    ("101", "2026-12-05 09:10:00", 72.0),
+    ("101", "2026-12-05 09:20:00", 65.0),
+    ("102", "2026-12-05 09:30:00", 55.1),
+    ]
+
+    connection = sqlite3.connect(":memory:")
+
+    try:
+        insert_measurements(connection, measurements)
+        result = find_measurements(connection, "101", 2)
+        assert result == [("101", "2026-12-05 09:20:00", 65.0),("101", "2026-12-05 09:10:00", 72.0)]
+
+    finally:
+        connection.close()
+        

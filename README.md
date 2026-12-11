@@ -1,6 +1,6 @@
 # CSV-Reader
 
-A Python project for analyzing device temperatures and querying measurement history. The CSV analyzer identifies readings above their individual limits. The history tool imports readings into SQLite and exposes the latest reading and maximum temperature through a CLI and a FastAPI service.
+A Python project for analyzing device temperatures and querying measurement history. The CSV analyzer identifies readings above their individual limits. The history tool imports readings into SQLite and exposes the latest reading and maximum temperature through a CLI and a FastAPI service. The API also accepts new measurements and lists recent readings for a device.
 
 ## Setup
 
@@ -65,7 +65,36 @@ Open [the interactive API docs](http://127.0.0.1:8000/docs) or send requests to 
 | `GET /devices/101/max` | `200 OK` with `{"device_id":"101","max_temperature":80.0}` |
 | `GET /devices/999/max` | `404 Not Found` with `{"detail":"No measurement found."}` |
 
-Both endpoints return `404` when the requested device has no measurements.
+`/latest` and `/max` return `404` when the requested device has no measurements.
+
+### List recent measurements
+
+Send `GET /devices/101/measurements?limit=2`. With the sample CSV imported into a fresh database, the response is `200 OK`:
+
+```json
+[
+  {"device_id": "101", "measured_at": "2026-12-05 10:10:00", "temperature": 72.0},
+  {"device_id": "101", "measured_at": "2026-12-05 10:00:00", "temperature": 80.0}
+]
+```
+
+Readings are ordered from newest to oldest. The optional query parameter `limit` defaults to `10` and must be an integer of at least `1`. A value of `0` returns `422`. A device without readings returns `200 OK` with an empty list (`[]`).
+
+### Add a measurement
+
+Send `POST /measurements` with `Content-Type: application/json` and one measurement in the request body:
+
+```json
+{
+  "device_id": "101",
+  "measured_at": "2026-12-10 09:00:00",
+  "temperature": 76.5
+}
+```
+
+On success, the API saves the measurement in SQLite and returns `201 Created` with the measurement as a JSON object. The three fields are required. `measured_at` must be a valid calendar date and time in the exact format `YYYY-MM-DD HH:MM:SS`. A nonexistent date, a one-digit month, or a temperature such as `"N/A"` returns `422` and adds no row.
+
+After a successful POST, `GET /devices/101/latest` returns the new reading if its timestamp is newer than the existing measurements for that device.
 
 ## Run the tests
 
@@ -73,4 +102,4 @@ Both endpoints return `404` when the requested device has no measurements.
 python -m pytest -v
 ```
 
-The tests cover temperature filtering, the SQLite query for the latest reading, and the maximum-temperature API endpoint. The API test uses a temporary SQLite database and calls the application through FastAPI's `TestClient`.
+The tests cover CSV temperature filtering, the SQLite queries for the latest reading and recent history, and the FastAPI endpoints for maximum temperature, recent history, and measurement creation. The POST tests verify that valid measurements can be read back and that invalid temperatures or timestamps leave the row count unchanged. API tests use temporary SQLite databases and FastAPI's `TestClient`.

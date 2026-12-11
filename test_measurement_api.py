@@ -32,6 +32,42 @@ def test_max_endpoint_returns_highest_temperature_for_requested_device(
     assert response.json() == {"device_id": "101", "max_temperature": 80.0}
 
 
+def test_get_measurements_returns_two_latest_rows_for_requested_device(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    measurements = [
+    ("101", "2026-12-05 09:00:00", 68.5),
+    ("101", "2026-12-05 09:10:00", 72.0),
+    ("101", "2026-12-05 09:20:00", 65.0),
+    ("102", "2026-12-05 09:30:00", 55.1),
+    ]
+
+    connection = sqlite3.connect("measurements.db")
+    try:
+        insert_measurements(connection, measurements)
+        connection.commit()
+
+    finally:
+        connection.close()
+
+    with TestClient(app) as client:
+        response = client.get("/devices/101/measurements?limit=2")
+
+    assert response.status_code == 200
+    assert response.json() == [
+                            {
+                                "device_id": "101",
+                                "measured_at": "2026-12-05 09:20:00",
+                                "temperature": 65.0
+                            },
+                            {
+                                "device_id": "101",
+                                "measured_at": "2026-12-05 09:10:00",
+                                "temperature": 72.0
+                            }
+                        ]
+
+
 def test_create_measurement_saves_valid_measurement(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 

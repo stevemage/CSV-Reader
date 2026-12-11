@@ -15,6 +15,18 @@ def find_latest_measurement(connection, device_id):
     )
     return cursor.fetchone()
 
+def find_measurements(connection, device_id, limit):
+    cursor = connection.execute(
+        """
+        SELECT device_id, measured_at, temperature
+        FROM measurements
+        WHERE device_id = ?
+        ORDER BY measured_at DESC
+        LIMIT ?
+        """,
+        (device_id, limit),
+    )
+    return cursor.fetchall()
 
 def find_max_temperature(connection, device_id):
     cursor = connection.execute(

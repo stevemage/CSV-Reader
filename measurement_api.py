@@ -1,7 +1,8 @@
 import sqlite3
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from measurement_history import find_latest_measurement
+from measurement_history import find_measurements
 from measurement_history import find_max_temperature
 from measurement_history import insert_measurements
 from datetime import datetime
@@ -26,6 +27,26 @@ def get_latest_measurement(device_id: str):
         "measured_at": measured_at,
         "temperature": temperature,
     }
+
+
+@app.get("/devices/{device_id}/measurements")
+def get_measurements(device_id: str, limit: int = Query(default=10, ge=1)):
+    connection = sqlite3.connect("measurements.db")
+    try:
+        rows = find_measurements(connection, device_id, limit)
+    finally:
+        connection.close()
+
+    result = []
+    for row in rows:
+        found_device_id, measured_at, temperature = row
+
+        result.append({
+                    "device_id": found_device_id,
+                    "measured_at": measured_at,
+                    "temperature": temperature,
+        })
+    return result
 
 
 @app.get("/devices/{device_id}/max")
