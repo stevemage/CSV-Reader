@@ -159,3 +159,29 @@ def test_create_measurement_rejects_invalid_measured_at_without_saving(
 
     finally:
         connection.close()
+
+
+def test_create_measurement_returns_conflict_for_duplicate(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    payload = {
+        "device_id": "101",
+        "measured_at": "2026-12-10 09:00:00",
+        "temperature": 76.5,
+    }
+
+    with TestClient(app) as client:
+        first_response = client.post("/measurements", json=payload)
+        assert first_response.status_code == 201
+
+        duplicate_response = client.post("/measurements", json=payload)
+        assert duplicate_response.status_code == 409
+
+    connection = sqlite3.connect("measurements.db")
+    try:
+        count = connection.execute(
+            "SELECT COUNT(*) FROM measurements"
+        ).fetchone()[0]
+        assert count == 1
+    finally:
+        connection.close()

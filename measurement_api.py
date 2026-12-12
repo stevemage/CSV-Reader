@@ -89,14 +89,14 @@ def create_measurement(measurement: MeasurementCreate):
     measurement.measured_at,
     measurement.temperature,
     )
-    measurements = [row]
     
     connection = sqlite3.connect("measurements.db")
     try:
-        insert_measurements(connection,[row])
+        inserted_count = insert_measurements(connection,[row])
+        if inserted_count == 0:
+            raise HTTPException(status_code=409, detail="Measurement already exists.")
         connection.commit()
     finally:
         connection.close()
 
     return measurement
-

@@ -94,6 +94,8 @@ Send `POST /measurements` with `Content-Type: application/json` and one measurem
 
 On success, the API saves the measurement in SQLite and returns `201 Created` with the measurement as a JSON object. The three fields are required. `measured_at` must be a valid calendar date and time in the exact format `YYYY-MM-DD HH:MM:SS`. A nonexistent date, a one-digit month, or a temperature such as `"N/A"` returns `422` and adds no row.
 
+A measurement with the same `device_id`, `measured_at`, and `temperature` as an existing row returns `409 Conflict` with `{"detail": "Measurement already exists."}`. The database retains the original row.
+
 After a successful POST, `GET /devices/101/latest` returns the new reading if its timestamp is newer than the existing measurements for that device.
 
 ## Run the tests
@@ -102,4 +104,4 @@ After a successful POST, `GET /devices/101/latest` returns the new reading if it
 python -m pytest -v
 ```
 
-The tests cover CSV temperature filtering, the SQLite queries for the latest reading and recent history, and the FastAPI endpoints for maximum temperature, recent history, and measurement creation. The POST tests verify that valid measurements can be read back and that invalid temperatures or timestamps leave the row count unchanged. API tests use temporary SQLite databases and FastAPI's `TestClient`.
+The tests cover CSV temperature filtering, the SQLite queries for the latest reading and recent history, and the FastAPI endpoints for maximum temperature, recent history, and measurement creation. The POST tests verify that valid measurements can be read back and that invalid temperatures or timestamps leave the row count unchanged. A regression test sends the same measurement twice and checks for `201`, then `409`, with exactly one row stored. API tests use temporary SQLite databases and FastAPI's `TestClient`.

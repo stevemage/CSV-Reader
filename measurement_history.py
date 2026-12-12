@@ -52,10 +52,11 @@ def insert_measurements(connection, measurements):
         )
     """)
 
-    connection.executemany(
+    cursor = connection.executemany(
         "INSERT INTO measurements (device_id, measured_at, temperature) VALUES (?, ?, ?) ON CONFLICT (device_id, measured_at, temperature) DO NOTHING",
         measurements,
     )
+    return cursor.rowcount
 
 
 if __name__ == "__main__":
